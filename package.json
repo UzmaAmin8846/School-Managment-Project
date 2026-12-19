@@ -1,0 +1,9 @@
+{
+  "name": "school-management",
+  "private": true,
+  "workspaces": ["apps/*", "packages/*"],
+  "scripts": {
+    "test:shared": "npm run test -w @school/shared",
+    "typecheck": "npm run typecheck -w @school/shared && npm run typecheck -w admin-web"
+  }
+}

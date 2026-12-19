@@ -1,0 +1,37 @@
+# Merge into supabase/config.toml (created by `supabase init`). Hosted projects: set the same values in
+# Dashboard -> Authentication (see README "Manual setup").
+[auth]
+enable_signup = false                  # CRITICAL: otherwise anyone with the anon key can self-register
+enable_anonymous_sign_ins = false
+minimum_password_length = 10
+password_requirements = "lower_upper_letters_digits"
+jwt_expiry = 3600
+enable_refresh_token_rotation = true
+refresh_token_reuse_interval = 10
+site_url = "http://localhost:5173"
+additional_redirect_urls = ["http://localhost:5173/reset-password", "frontierschool://reset-password"]
+
+[auth.email]
+enable_signup = false
+enable_confirmations = true
+double_confirm_changes = true
+secure_password_change = false         # we use our own change-password function
+
+[auth.rate_limit]
+email_sent = 4                         # per hour
+sign_in_sign_ups = 30                  # per 5 min per IP
+token_refresh = 150
+
+# All functions verify the caller INSIDE the code (auth.getUser + DB role check), which works for any JWT key type.
+[functions.student-login]
+verify_jwt = false
+[functions.change-password]
+verify_jwt = false
+[functions.create-user]
+verify_jwt = false
+[functions.bootstrap-admin]
+verify_jwt = false
+[functions.set-account-active]
+verify_jwt = false
+[functions.reset-user-password]
+verify_jwt = false
