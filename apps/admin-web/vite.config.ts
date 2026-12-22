@@ -7,7 +7,7 @@ import { resolve } from "node:path";
 const staticRoutesPlugin = {
   name: "static-spa-routes",
   closeBundle() {
-    const outputDir = resolve(process.cwd(), "../../dist");
+    const outputDir = resolve(process.cwd(), "dist");
     const indexFile = resolve(outputDir, "index.html");
     const html = readFileSync(indexFile, "utf8");
     for (const route of [
@@ -25,7 +25,7 @@ const staticRoutesPlugin = {
 export default defineConfig({
   plugins: [react(), staticRoutesPlugin],
   build: {
-    outDir: "../../dist",
+    outDir: "dist",
     emptyOutDir: true,
   },
   server: { port: 5173 },
