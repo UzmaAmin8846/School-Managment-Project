@@ -28,9 +28,22 @@ Deno.serve(async (req) => {
       await admin.from("profiles").update({ is_active: !active }).eq("id", user_id); // revert
       throw new Error("auth ban update failed");
     }
-    if (!active) await admin.rpc("revoke_user_sessions", { p_user_id: user_id });
-    await admin.rpc("write_audit_log", { p_actor: caller.userId, p_action: active ? "account.activate" : "account.deactivate",
-      p_entity_type: "profile", p_entity_id: user_id, p_metadata: {} });
+    if (!active) {
+      const { error: revokeError } = await admin.rpc("revoke_user_sessions", { p_user_id: user_id });
+      if (revokeError) {
+        await admin.from("profiles").update({ is_active: true }).eq("id", user_id);
+        await admin.auth.admin.updateUserById(user_id, { ban_duration: "none" });
+        throw new Error("session revocation failed");
+      }
+    }
+    const { error: auditError } = await admin.rpc("write_audit_log", {
+      p_actor: caller.userId,
+      p_action: active ? "account.activate" : "account.deactivate",
+      p_entity_type: "profile",
+      p_entity_id: user_id,
+      p_metadata: {},
+    });
+    if (auditError) console.error("Audit log failed:", auditError.message);
     return json({ ok: true, active }, 200, req);
   } catch (e) { return handleError(e, req); }
 });

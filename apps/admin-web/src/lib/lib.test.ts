@@ -17,6 +17,9 @@ describe("toUserMessage", () => {
   it("surfaces our own human-written rule messages (check violations)", () => {
     expect(toUserMessage({ code: "23514", message: "roll_number cannot be changed after admission" })).toBe("roll_number cannot be changed after admission");
   });
+  it("surfaces a descriptive Edge Function error", () => {
+    expect(toUserMessage({ message: "session revocation failed" })).toBe("session revocation failed");
+  });
   it("does not retry permanent errors", () => {
     expect(isPermanentError({ code: "42501" })).toBe(true);
     expect(isPermanentError({ status: 404 })).toBe(true);

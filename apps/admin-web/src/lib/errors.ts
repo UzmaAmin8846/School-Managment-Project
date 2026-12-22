@@ -14,6 +14,8 @@ export function toUserMessage(error: unknown): string {
   if (e.code === "23502") return "A required value is missing.";
   if (msg.includes("failed to fetch") || msg.includes("networkerror") || msg.includes("network request failed"))
     return "Network problem. Check your connection and try again.";
+  if (!e.code && e.message && e.message !== "Something went wrong." && e.message !== "Internal error")
+    return e.message;
   return "Something went wrong. Please try again.";
 }
 
