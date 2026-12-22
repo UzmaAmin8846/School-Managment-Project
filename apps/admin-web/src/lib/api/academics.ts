@@ -184,3 +184,168 @@ export async function setSectionActive(id: string, isActive: boolean) {
   }).eq("id", id);
   if (error) throw error;
 }
+
+export interface TransferStudent {
+  studentId: string;
+  rollNumber: string;
+  fullName: string;
+  sectionId: string | null;
+  sectionName: string;
+  academicYearId: string;
+}
+
+export interface ShuffleSectionOption {
+  id: string;
+  name: string;
+  className: string;
+  capacity: number;
+  studentCount: number;
+}
+
+export interface TransferHistoryRow {
+  id: string;
+  studentId: string;
+  studentName: string;
+  rollNumber: string;
+  fromSectionName: string | null;
+  toSectionName: string;
+  effectiveDate: string;
+  reason: string | null;
+  createdAt: string;
+  batchId: string | null;
+}
+
+export async function fetchTransferSections(yearId: string): Promise<ShuffleSectionOption[]> {
+  const [{ data: classes, error: classError }, { data: sections, error: sectionError }, { data: enrollments, error: enrollmentError }] =
+    await Promise.all([
+      supabase.from("school_classes").select("id,name").eq("academic_year_id", yearId),
+      supabase.from("class_sections").select("id,class_id,name,capacity,is_active").eq("is_active", true),
+      supabase.from("student_section_enrollments").select("section_id").eq("academic_year_id", yearId).eq("status", "active"),
+    ]);
+  if (classError) throw classError;
+  if (sectionError) throw sectionError;
+  if (enrollmentError) throw enrollmentError;
+  const classNames = new Map((classes ?? []).map((row) => [row.id, row.name]));
+  const counts = new Map<string, number>();
+  for (const row of enrollments ?? []) counts.set(row.section_id, (counts.get(row.section_id) ?? 0) + 1);
+  return (sections ?? [])
+    .filter((row) => classNames.has(row.class_id))
+    .map((row) => ({
+      id: row.id,
+      name: row.name,
+      className: classNames.get(row.class_id) ?? "",
+      capacity: row.capacity,
+      studentCount: counts.get(row.id) ?? 0,
+    }));
+}
+
+export async function fetchTransferStudents(yearId: string, sectionId?: string): Promise<TransferStudent[]> {
+  let query = supabase
+    .from("student_section_enrollments")
+    .select("student_id,section_id,academic_year_id")
+    .eq("academic_year_id", yearId)
+    .eq("status", "active");
+  if (sectionId) query = query.eq("section_id", sectionId);
+  const { data: enrollments, error } = await query;
+  if (error) throw error;
+  if (!enrollments?.length) return [];
+
+  const studentIds = [...new Set(enrollments.map((row) => row.student_id))];
+  const [{ data: students, error: studentError }, { data: profiles, error: profileError }, { data: sections, error: sectionError }] =
+    await Promise.all([
+      supabase.from("students").select("id,user_id,roll_number").in("id", studentIds),
+      supabase.from("profiles").select("id,full_name"),
+      supabase.from("class_sections").select("id,name"),
+    ]);
+  if (studentError) throw studentError;
+  if (profileError) throw profileError;
+  if (sectionError) throw sectionError;
+  const profileNames = new Map((profiles ?? []).map((row) => [row.id, row.full_name]));
+  const sectionNames = new Map((sections ?? []).map((row) => [row.id, row.name]));
+  const studentUserIds = new Map((students ?? []).map((row) => [row.id, row.user_id]));
+  const rolls = new Map((students ?? []).map((row) => [row.id, row.roll_number]));
+  return enrollments.map((row) => ({
+    studentId: row.student_id,
+    rollNumber: rolls.get(row.student_id) ?? "",
+    fullName: profileNames.get(studentUserIds.get(row.student_id) ?? "") ?? "Unnamed student",
+    sectionId: row.section_id,
+    sectionName: sectionNames.get(row.section_id) ?? "",
+    academicYearId: row.academic_year_id,
+  }));
+}
+
+export async function transferStudent(input: {
+  studentId: string;
+  destinationSectionId: string;
+  effectiveDate: string;
+  reason?: string;
+}) {
+  const { error } = await supabase.rpc("transfer_student_section", {
+    p_student_id: input.studentId,
+    p_destination_section_id: input.destinationSectionId,
+    p_effective_date: input.effectiveDate,
+    p_reason: input.reason ?? null,
+    p_batch_id: null,
+  });
+  if (error) throw error;
+}
+
+export async function executeStudentShuffle(input: {
+  academicYearId: string;
+  distributionType: "manual" | "equal" | "random";
+  effectiveDate: string;
+  reason?: string;
+  assignments: { student_id: string; section_id: string }[];
+}) {
+  const { data, error } = await supabase.rpc("execute_student_shuffle", {
+    p_academic_year_id: input.academicYearId,
+    p_distribution_type: input.distributionType,
+    p_effective_date: input.effectiveDate,
+    p_reason: input.reason ?? null,
+    p_assignments: input.assignments,
+  });
+  if (error) throw error;
+  return data as string;
+}
+
+export async function fetchTransferHistory(limit = 100): Promise<TransferHistoryRow[]> {
+  const { data, error } = await supabase
+    .from("student_transfer_history")
+    .select("id,student_id,from_section_id,to_section_id,effective_date,reason,batch_id,created_at")
+    .order("effective_date", { ascending: false })
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  if (error) throw error;
+  if (!data?.length) return [];
+
+  const studentIds = [...new Set(data.map((row) => row.student_id))];
+  const sectionIdSet = new Set<string>();
+  for (const row of data) {
+    if (row.from_section_id) sectionIdSet.add(row.from_section_id);
+    if (row.to_section_id) sectionIdSet.add(row.to_section_id);
+  }
+  const sectionIds = [...sectionIdSet];
+  const [{ data: students }, { data: profiles }, { data: sections }] = await Promise.all([
+    supabase.from("students").select("id,user_id,roll_number").in("id", studentIds),
+    supabase.from("profiles").select("id,full_name"),
+    supabase.from("class_sections").select("id,name").in("id", sectionIds),
+  ]);
+  const profileNames = new Map((profiles ?? []).map((row) => [row.id, row.full_name]));
+  const sectionNames = new Map((sections ?? []).map((row) => [row.id, row.name]));
+  const studentMap = new Map((students ?? []).map((row) => [row.id, row]));
+  return data.map((row) => {
+    const student = studentMap.get(row.student_id);
+    return {
+      id: row.id,
+      studentId: row.student_id,
+      studentName: profileNames.get(student?.user_id ?? "") ?? "Unnamed student",
+      rollNumber: student?.roll_number ?? "",
+      fromSectionName: row.from_section_id ? sectionNames.get(row.from_section_id) ?? null : null,
+      toSectionName: sectionNames.get(row.to_section_id) ?? "Unknown section",
+      effectiveDate: row.effective_date,
+      reason: row.reason,
+      createdAt: row.created_at,
+      batchId: row.batch_id,
+    };
+  });
+}
