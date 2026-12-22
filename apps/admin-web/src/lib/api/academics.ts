@@ -158,3 +158,29 @@ export async function deleteSection(id: string) {
   const { error } = await supabase.rpc("delete_class_section", { p_id: id });
   if (error) throw error;
 }
+
+export async function setAcademicYearActive(id: string, isActive: boolean) {
+  const values: Record<string, unknown> = {
+    is_active: isActive,
+    updated_at: new Date().toISOString(),
+  };
+  if (!isActive) values.is_current = false;
+  const { error } = await supabase.from("academic_years").update(values).eq("id", id);
+  if (error) throw error;
+}
+
+export async function setClassActive(id: string, isActive: boolean) {
+  const { error } = await supabase.from("school_classes").update({
+    is_active: isActive,
+    updated_at: new Date().toISOString(),
+  }).eq("id", id);
+  if (error) throw error;
+}
+
+export async function setSectionActive(id: string, isActive: boolean) {
+  const { error } = await supabase.from("class_sections").update({
+    is_active: isActive,
+    updated_at: new Date().toISOString(),
+  }).eq("id", id);
+  if (error) throw error;
+}

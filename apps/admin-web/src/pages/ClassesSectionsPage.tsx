@@ -11,12 +11,16 @@ import type { Column } from "../components/ui/DataTable";
 import { toUserMessage } from "../lib/errors";
 import {
   deleteAcademicYear, deleteClass, deleteSection, fetchAcademicYears, fetchClasses,
-  fetchSections, fetchTeacherOptions, upsertAcademicYear,
-  upsertClass, upsertSection,
+  fetchSections, fetchTeacherOptions, setAcademicYearActive, setClassActive,
+  setCurrentAcademicYear, setSectionActive, upsertAcademicYear, upsertClass, upsertSection,
   type AcademicYear, type SchoolClass, type ClassSection,
 } from "../lib/api/academics";
 
 type Tab = "years" | "classes" | "sections";
+type StatusTarget =
+  | { type: "years"; id: string; name: string; isActive: boolean }
+  | { type: "classes"; id: string; name: string; isActive: boolean }
+  | { type: "sections"; id: string; name: string; isActive: boolean };
 
 const yearSchema = z.object({
   name: z.string().trim().min(2).max(30),
@@ -66,6 +70,7 @@ export default function ClassesSectionsPage() {
   const [classModal, setClassModal] = useState<{ open: boolean; row?: SchoolClass }>({ open: false });
   const [sectionModal, setSectionModal] = useState<{ open: boolean; row?: ClassSection }>({ open: false });
   const [deleteTarget, setDeleteTarget] = useState<{ type: Tab; id: string; name: string } | null>(null);
+  const [statusTarget, setStatusTarget] = useState<StatusTarget | null>(null);
 
   const invalidate = async () => {
     await qc.invalidateQueries({ queryKey: ["academics"] });
@@ -101,6 +106,27 @@ export default function ClassesSectionsPage() {
     },
     onSuccess: async () => { toast.success("Record deleted."); setDeleteTarget(null); await invalidate(); },
   });
+  const statusMutation = useMutation({
+    mutationFn: async () => {
+      if (!statusTarget) return;
+      if (statusTarget.type === "years") await setAcademicYearActive(statusTarget.id, !statusTarget.isActive);
+      if (statusTarget.type === "classes") await setClassActive(statusTarget.id, !statusTarget.isActive);
+      if (statusTarget.type === "sections") await setSectionActive(statusTarget.id, !statusTarget.isActive);
+    },
+    onSuccess: async () => {
+      const next = statusTarget?.isActive ? "deactivated" : "activated";
+      toast.success(`Record ${next}.`);
+      setStatusTarget(null);
+      await invalidate();
+    },
+  });
+  const currentYearMutation = useMutation({
+    mutationFn: (id: string) => setCurrentAcademicYear(id),
+    onSuccess: async () => {
+      toast.success("Current academic year updated.");
+      await invalidate();
+    },
+  });
 
   const filteredYears = useMemo(() => (years.data ?? []).filter((row) =>
     `${row.name} ${row.start_date} ${row.end_date}`.toLowerCase().includes(search.toLowerCase())), [years.data, search]);
@@ -118,9 +144,21 @@ export default function ClassesSectionsPage() {
         <span className="text-xs text-slate-500">{row.start_date} to {row.end_date}</span>
       </button>) },
     { key: "current", header: "Status", cell: (row) => (
-      <div className="flex gap-1">
+      <div className="flex flex-wrap items-center gap-1">
         {row.is_current && <Badge tone="success">Current</Badge>}
         <Badge tone={row.is_active ? "success" : "danger"}>{row.is_active ? "Active" : "Inactive"}</Badge>
+        {!row.is_current && row.is_active && (
+          <Button size="sm" variant="secondary" onClick={() => void currentYearMutation.mutateAsync(row.id)}>
+            Set current
+          </Button>
+        )}
+        <Button
+          size="sm"
+          variant={row.is_active ? "secondary" : "primary"}
+          onClick={() => setStatusTarget({ type: "years", id: row.id, name: row.name, isActive: row.is_active })}
+        >
+          {row.is_active ? "Deactivate" : "Activate"}
+        </Button>
       </div>) },
   ];
   const classColumns: Column<SchoolClass>[] = [
@@ -130,7 +168,24 @@ export default function ClassesSectionsPage() {
         <span className="text-xs text-slate-500">{row.sectionCount} section(s)</span>
       </button>) },
     { key: "grade", header: "Grade", hideOnMobile: true, cell: (row) => row.grade_level ?? "—" },
-    { key: "status", header: "Status", cell: (row) => <Badge tone={row.is_active ? "success" : "danger"}>{row.is_active ? "Active" : "Inactive"}</Badge> },
+    { key: "status", header: "Status", cell: (row) => (
+      <div className="flex flex-wrap items-center gap-1">
+        <Badge tone={row.is_active ? "success" : "danger"}>{row.is_active ? "Active" : "Inactive"}</Badge>
+        <Button
+          size="sm"
+          variant={row.is_active ? "secondary" : "primary"}
+          onClick={() => setClassModal({ open: true, row })}
+        >
+          Edit
+        </Button>
+        <Button
+          size="sm"
+          variant={row.is_active ? "secondary" : "primary"}
+          onClick={() => setStatusTarget({ type: "classes", id: row.id, name: row.name, isActive: row.is_active })}
+        >
+          {row.is_active ? "Deactivate" : "Activate"}
+        </Button>
+      </div>) },
   ];
   const sectionColumns: Column<ClassSection>[] = [
     { key: "name", header: "Section", cell: (row) => (
@@ -140,9 +195,16 @@ export default function ClassesSectionsPage() {
       </button>) },
     { key: "students", header: "Students", cell: (row) => `${row.studentCount} / ${row.capacity}` },
     { key: "status", header: "Status", cell: (row) => (
-      <div className="flex gap-1">
+      <div className="flex flex-wrap items-center gap-1">
         {row.studentCount >= row.capacity && <Badge tone="warning">Full</Badge>}
         <Badge tone={row.is_active ? "success" : "danger"}>{row.is_active ? "Active" : "Inactive"}</Badge>
+        <Button
+          size="sm"
+          variant={row.is_active ? "secondary" : "primary"}
+          onClick={() => setStatusTarget({ type: "sections", id: row.id, name: `${row.className} - ${row.name}`, isActive: row.is_active })}
+        >
+          {row.is_active ? "Deactivate" : "Activate"}
+        </Button>
       </div>) },
   ];
 
@@ -230,6 +292,19 @@ export default function ClassesSectionsPage() {
           description="This action may fail if the record is linked to classes, sections or student history."
           confirmLabel="Delete" destructive onCancel={() => setDeleteTarget(null)}
           onConfirm={() => deleteMutation.mutateAsync()} />
+      )}
+      {statusTarget && (
+        <ConfirmDialog
+          open
+          title={`${statusTarget.isActive ? "Deactivate" : "Activate"} ${statusTarget.name}?`}
+          description={statusTarget.isActive
+            ? "This record will be hidden from teachers and students. It will remain saved in the Admin panel."
+            : "This record will become active and visible again. Its existing data will be preserved."}
+          confirmLabel={statusTarget.isActive ? "Deactivate" : "Activate"}
+          destructive={statusTarget.isActive}
+          onCancel={() => setStatusTarget(null)}
+          onConfirm={() => statusMutation.mutateAsync()}
+        />
       )}
     </>
   );
