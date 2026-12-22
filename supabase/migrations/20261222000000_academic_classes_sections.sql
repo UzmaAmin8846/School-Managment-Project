@@ -1,4 +1,4 @@
-create table public.academic_years (
+create table if not exists public.academic_years (
   id uuid primary key default gen_random_uuid(),
   name text not null,
   start_date date not null,
@@ -11,7 +11,7 @@ create table public.academic_years (
   constraint academic_year_date_valid check (end_date >= start_date)
 );
 
-create table public.school_classes (
+create table if not exists public.school_classes (
   id uuid primary key default gen_random_uuid(),
   academic_year_id uuid not null references public.academic_years(id) on delete restrict,
   name text not null,
@@ -25,7 +25,7 @@ create table public.school_classes (
   constraint school_class_order_valid check (display_order >= 0)
 );
 
-create table public.class_sections (
+create table if not exists public.class_sections (
   id uuid primary key default gen_random_uuid(),
   class_id uuid not null references public.school_classes(id) on delete restrict,
   name text not null,
@@ -38,7 +38,7 @@ create table public.class_sections (
   constraint class_section_capacity_valid check (capacity between 1 and 500)
 );
 
-create table public.student_section_enrollments (
+create table if not exists public.student_section_enrollments (
   id uuid primary key default gen_random_uuid(),
   student_id uuid not null references public.students(id) on delete restrict,
   section_id uuid not null references public.class_sections(id) on delete restrict,
@@ -66,14 +66,24 @@ alter table public.school_classes enable row level security;
 alter table public.class_sections enable row level security;
 alter table public.student_section_enrollments enable row level security;
 
-create policy academic_years_admin_all on public.academic_years
-  for all to authenticated using (public.is_admin()) with check (public.is_admin());
-create policy school_classes_admin_all on public.school_classes
-  for all to authenticated using (public.is_admin()) with check (public.is_admin());
-create policy class_sections_admin_all on public.class_sections
-  for all to authenticated using (public.is_admin()) with check (public.is_admin());
-create policy student_enrollments_admin_all on public.student_section_enrollments
-  for all to authenticated using (public.is_admin()) with check (public.is_admin());
+do $$ begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'academic_years' and policyname = 'academic_years_admin_all') then
+    create policy academic_years_admin_all on public.academic_years
+      for all to authenticated using (public.is_admin()) with check (public.is_admin());
+  end if;
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'school_classes' and policyname = 'school_classes_admin_all') then
+    create policy school_classes_admin_all on public.school_classes
+      for all to authenticated using (public.is_admin()) with check (public.is_admin());
+  end if;
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'class_sections' and policyname = 'class_sections_admin_all') then
+    create policy class_sections_admin_all on public.class_sections
+      for all to authenticated using (public.is_admin()) with check (public.is_admin());
+  end if;
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'student_section_enrollments' and policyname = 'student_enrollments_admin_all') then
+    create policy student_enrollments_admin_all on public.student_section_enrollments
+      for all to authenticated using (public.is_admin()) with check (public.is_admin());
+  end if;
+end $$;
 
 create or replace function public.set_academic_year_current(p_id uuid)
 returns void language plpgsql security definer set search_path = ''
@@ -163,9 +173,12 @@ begin
   return coalesce(new, old);
 end $$;
 
+drop trigger if exists academic_year_audit on public.academic_years;
 create trigger academic_year_audit after insert or update or delete on public.academic_years
   for each row execute function public.log_academic_change();
+drop trigger if exists school_class_audit on public.school_classes;
 create trigger school_class_audit after insert or update or delete on public.school_classes
   for each row execute function public.log_academic_change();
+drop trigger if exists class_section_audit on public.class_sections;
 create trigger class_section_audit after insert or update or delete on public.class_sections
   for each row execute function public.log_academic_change();
