@@ -6,3 +6,4 @@ dist
 .expo
 supabase/.temp
 supabase/functions/.env
+.vercel
