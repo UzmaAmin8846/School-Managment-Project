@@ -67,9 +67,9 @@ as $$
 declare
   v_actor uuid;
   v_destination record;
-  v_source record;
-  v_academic_year_id uuid;
-  v_source_count bigint;
+  v_source_id uuid;
+  v_source_section_id uuid;
+  v_source_academic_year_id uuid;
   v_destination_count bigint;
   v_history_id uuid;
 begin
@@ -91,17 +91,16 @@ begin
   end if;
 
   select se.id, se.section_id, se.academic_year_id
-  into v_source
+  into v_source_id, v_source_section_id, v_source_academic_year_id
   from public.student_section_enrollments se
   where se.student_id = p_student_id and se.status = 'active'
   for update;
 
-  v_academic_year_id := coalesce(v_source.academic_year_id, v_destination.academic_year_id);
-  if v_source.section_id is not null
-     and v_source.academic_year_id <> v_destination.academic_year_id then
+  if v_source_section_id is not null
+     and v_source_academic_year_id <> v_destination.academic_year_id then
     raise exception 'The destination section belongs to a different academic year';
   end if;
-  if v_source.section_id = p_destination_section_id then
+  if v_source_section_id = p_destination_section_id then
     raise exception 'Student is already in the destination section';
   end if;
 
@@ -112,11 +111,11 @@ begin
     raise exception 'Destination section is full';
   end if;
 
-  if v_source.id is not null then
+  if v_source_id is not null then
     update public.student_section_enrollments
     set status = 'transferred',
         effective_to = p_effective_date
-    where id = v_source.id;
+    where id = v_source_id;
   end if;
 
   insert into public.student_section_enrollments (
@@ -130,7 +129,7 @@ begin
     student_id, from_section_id, to_section_id, academic_year_id,
     effective_date, reason, batch_id, created_by
   ) values (
-    p_student_id, v_source.section_id, p_destination_section_id,
+    p_student_id, v_source_section_id, p_destination_section_id,
     v_destination.academic_year_id, p_effective_date,
     nullif(trim(coalesce(p_reason, '')), ''), p_batch_id, v_actor
   ) returning id into v_history_id;
@@ -143,7 +142,7 @@ begin
     'student',
     p_student_id::text,
     jsonb_build_object(
-      'from_section_id', v_source.section_id,
+      'from_section_id', v_source_section_id,
       'to_section_id', p_destination_section_id,
       'effective_date', p_effective_date,
       'reason', p_reason,
