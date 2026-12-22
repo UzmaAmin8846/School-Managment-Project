@@ -1,9 +1,29 @@
 /// <reference types="vitest" />
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+const staticRoutesPlugin = {
+  name: "static-spa-routes",
+  closeBundle() {
+    const outputDir = resolve(process.cwd(), "../../dist");
+    const indexFile = resolve(outputDir, "index.html");
+    const html = readFileSync(indexFile, "utf8");
+    for (const route of [
+      "login", "forgot-password", "reset-password", "unauthorized", "change-password",
+      "teachers", "classes", "students", "transfers", "subjects", "attendance",
+      "exams", "timetable", "fees", "announcements", "reports", "settings", "audit",
+    ]) {
+      const routeDir = resolve(outputDir, route);
+      mkdirSync(routeDir, { recursive: true });
+      writeFileSync(resolve(routeDir, "index.html"), html);
+    }
+  },
+};
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), staticRoutesPlugin],
   build: {
     outDir: "../../dist",
     emptyOutDir: true,
