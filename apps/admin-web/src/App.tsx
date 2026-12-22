@@ -13,6 +13,7 @@ import ResetPasswordPage from "./pages/ResetPasswordPage";
 import ChangePasswordPage from "./pages/ChangePasswordPage";
 import OverviewPage from "./pages/OverviewPage";
 import TeachersPage from "./pages/TeachersPage";
+import ClassesSectionsPage from "./pages/ClassesSectionsPage";
 import NotFoundPage from "./pages/NotFoundPage";
 import { UnauthorizedPage } from "./pages/Misc";
 
@@ -49,6 +50,7 @@ export default function App() {
                 <Route element={<AdminLayout />}>
                   <Route path="/" element={<OverviewPage />} />
                   <Route path="/teachers" element={<TeachersPage />} />
+                  <Route path="/classes" element={<ClassesSectionsPage />} />
                   <Route path="*" element={<NotFoundPage />} />
                 </Route>
               </Route>

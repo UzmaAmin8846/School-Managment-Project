@@ -57,7 +57,7 @@ describe("nav config", () => {
   it("has unique routes and ready modules are listed", () => {
     const items = NAV.flatMap((g) => g.items);
     expect(new Set(items.map((i) => i.to)).size).toBe(items.length);
-    expect(items.filter((i) => i.status === "ready").map((i) => i.label)).toEqual(["Overview", "Teachers"]);
+    expect(items.filter((i) => i.status === "ready").map((i) => i.label)).toEqual(["Overview", "Teachers", "Classes & Sections"]);
   });
 });
 describe("audit action labels", () => {

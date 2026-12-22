@@ -10,7 +10,7 @@ export const NAV: NavGroup[] = [
     { label: "Teachers", to: "/teachers", status: "ready", module: 3, icon: "👩‍🏫" },
   ] },
   { title: "Academics", items: [
-    { label: "Classes & Sections", to: "/classes", status: "soon", module: 2, icon: "🏫" },
+    { label: "Classes & Sections", to: "/classes", status: "ready", module: 2, icon: "🏫" },
     { label: "Transfers & Shuffle", to: "/transfers", status: "soon", module: 5, icon: "🔀" },
     { label: "Subjects & Assignments", to: "/subjects", status: "soon", module: 6, icon: "📚" },
     { label: "Attendance", to: "/attendance", status: "soon", module: 6, icon: "✅" },

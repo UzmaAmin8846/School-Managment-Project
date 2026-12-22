@@ -19,3 +19,16 @@ export interface AuditLogRow {
   id: number; actor_id: string | null; action: string; entity_type: string; entity_id: string | null;
   metadata: Record<string, unknown>; created_at: string;
 }
+
+export interface AcademicYearRow {
+  id: string; name: string; start_date: string; end_date: string;
+  is_current: boolean; is_active: boolean; created_at: string; updated_at: string;
+}
+export interface SchoolClassRow {
+  id: string; academic_year_id: string; name: string; grade_level: number | null;
+  display_order: number; is_active: boolean; created_at: string; updated_at: string;
+}
+export interface ClassSectionRow {
+  id: string; class_id: string; name: string; capacity: number;
+  class_teacher_id: string | null; is_active: boolean; created_at: string; updated_at: string;
+}
