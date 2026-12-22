@@ -2,6 +2,7 @@
 export function corsFor(req: Request): Record<string, string> {
   const allowed = [
     ...("http://127.0.0.1:5173,http://localhost:5173").split(","),
+    "https://sma-project-five.vercel.app",
     ...(Deno.env.get("ALLOWED_ORIGINS") ?? "").split(","),
   ].map((s) => s.trim()).filter(Boolean);
   const origin = req.headers.get("origin") ?? "";
