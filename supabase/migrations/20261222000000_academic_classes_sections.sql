@@ -182,3 +182,5 @@ create trigger school_class_audit after insert or update or delete on public.sch
 drop trigger if exists class_section_audit on public.class_sections;
 create trigger class_section_audit after insert or update or delete on public.class_sections
   for each row execute function public.log_academic_change();
+
+notify pgrst, 'reload schema';
