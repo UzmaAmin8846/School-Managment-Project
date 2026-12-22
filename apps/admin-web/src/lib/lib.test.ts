@@ -20,6 +20,12 @@ describe("toUserMessage", () => {
   it("surfaces a descriptive Edge Function error", () => {
     expect(toUserMessage({ message: "session revocation failed" })).toBe("session revocation failed");
   });
+  it("explains missing Supabase schema setup instead of showing a generic error", () => {
+    expect(toUserMessage({
+      code: "PGRST205",
+      message: "Could not find the table public.academic_years in the schema cache",
+    })).toMatch(/migration/i);
+  });
   it("does not retry permanent errors", () => {
     expect(isPermanentError({ code: "42501" })).toBe(true);
     expect(isPermanentError({ status: 404 })).toBe(true);

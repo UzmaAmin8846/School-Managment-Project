@@ -6,6 +6,10 @@ const asErr = (e: unknown): ErrLike => (typeof e === "object" && e !== null ? (e
 export function toUserMessage(error: unknown): string {
   const e = asErr(error);
   const msg = (e.message ?? "").toLowerCase();
+  if (e.code === "PGRST205" || msg.includes("could not find the table"))
+    return "Database setup is incomplete. Apply the latest Supabase migration and try again.";
+  if (e.code === "PGRST204" || msg.includes("could not find the column"))
+    return "Database setup is out of date. Apply the latest Supabase migrations and try again.";
   if (e.code === "42501" || e.status === 403) return "You don't have permission to do that.";
   if (e.code === "PGRST301" || e.status === 401 || msg.includes("jwt expired")) return "Your session has expired. Please sign in again.";
   if (e.code === "23505") return "A record with the same unique value already exists.";
