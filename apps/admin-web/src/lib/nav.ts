@@ -12,7 +12,7 @@ export const NAV: NavGroup[] = [
   { title: "Academics", items: [
     { label: "Classes & Sections", to: "/classes", status: "ready", module: 2, icon: "🏫" },
     { label: "Transfers & Shuffle", to: "/transfers", status: "ready", module: 5, icon: "🔀" },
-    { label: "Subjects & Assignments", to: "/subjects", status: "soon", module: 6, icon: "📚" },
+    { label: "Subjects & Assignments", to: "/subjects", status: "ready", module: 6, icon: "📚" },
     { label: "Attendance", to: "/attendance", status: "soon", module: 6, icon: "✅" },
     { label: "Exams & Results", to: "/exams", status: "soon", module: 7, icon: "📝" },
     { label: "Timetable & Homework", to: "/timetable", status: "soon", module: 9, icon: "🗓" },

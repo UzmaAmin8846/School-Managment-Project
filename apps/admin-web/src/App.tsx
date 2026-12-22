@@ -15,6 +15,7 @@ import OverviewPage from "./pages/OverviewPage";
 import TeachersPage from "./pages/TeachersPage";
 import ClassesSectionsPage from "./pages/ClassesSectionsPage";
 import TransfersShufflePage from "./pages/TransfersShufflePage";
+import SubjectsAssignmentsPage from "./pages/SubjectsAssignmentsPage";
 import NotFoundPage from "./pages/NotFoundPage";
 import { UnauthorizedPage } from "./pages/Misc";
 
@@ -53,6 +54,7 @@ export default function App() {
                   <Route path="/teachers" element={<TeachersPage />} />
                   <Route path="/classes" element={<ClassesSectionsPage />} />
                   <Route path="/transfers" element={<TransfersShufflePage />} />
+                  <Route path="/subjects" element={<SubjectsAssignmentsPage />} />
                   <Route path="*" element={<NotFoundPage />} />
                 </Route>
               </Route>
