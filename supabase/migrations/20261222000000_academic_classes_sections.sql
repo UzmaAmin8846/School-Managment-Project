@@ -52,14 +52,14 @@ create table if not exists public.student_section_enrollments (
   constraint enrollment_date_valid check (effective_to is null or effective_to >= effective_from)
 );
 
-create unique index student_one_active_enrollment_idx
+create unique index if not exists student_one_active_enrollment_idx
   on public.student_section_enrollments (student_id)
   where status = 'active';
 
-create index academic_year_current_idx on public.academic_years (is_current) where is_current;
-create index school_class_year_idx on public.school_classes (academic_year_id, display_order);
-create index class_section_class_idx on public.class_sections (class_id, name);
-create index student_enrollment_section_idx on public.student_section_enrollments (section_id, status);
+create index if not exists academic_year_current_idx on public.academic_years (is_current) where is_current;
+create index if not exists school_class_year_idx on public.school_classes (academic_year_id, display_order);
+create index if not exists class_section_class_idx on public.class_sections (class_id, name);
+create index if not exists student_enrollment_section_idx on public.student_section_enrollments (section_id, status);
 
 alter table public.academic_years enable row level security;
 alter table public.school_classes enable row level security;
